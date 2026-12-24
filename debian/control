@@ -1,0 +1,23 @@
+Source: railwayapp
+Section: utils
+Priority: optional
+Maintainer: Dario Griffo <dariogriffo@gmail.com>
+Build-Depends: debhelper-compat (= 13), wget, ca-certificates
+Standards-Version: 4.6.2
+Homepage: https://railway.com/
+Rules-Requires-Root: no
+
+Package: railwayapp
+Architecture: amd64 arm64 armhf i386
+Depends: ${misc:Depends}
+Description: Railway CLI, deploy and manage Railway projects
+ The Railway CLI lets you manage Railway (railway.com) projects from the
+ terminal: create and link projects, deploy the current directory with
+ "railway up", run local commands with a service's environment variables
+ ("railway run"), follow build and deploy logs, open database shells,
+ manage environments, variables, domains and volumes, and set up the
+ Railway MCP server and skills for AI coding agents.
+ .
+ The command is "railway". Updates come through apt: installed in
+ /usr/bin, the CLI never replaces itself, and "railway upgrade" only
+ prints upgrade instructions.

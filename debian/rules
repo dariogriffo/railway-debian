@@ -1,0 +1,50 @@
+#!/usr/bin/make -f
+DEB_HOST_ARCH ?= $(shell dpkg-architecture -qDEB_HOST_ARCH)
+RAILWAY_VERSION := $(shell dpkg-parsechangelog -S Version | sed 's/[-~].*//')
+
+# Debian architecture -> upstream's Rust target triple (static musl builds)
+ifeq ($(DEB_HOST_ARCH),amd64)
+RAILWAY_TARGET := x86_64-unknown-linux-musl
+else ifeq ($(DEB_HOST_ARCH),arm64)
+RAILWAY_TARGET := aarch64-unknown-linux-musl
+else ifeq ($(DEB_HOST_ARCH),armhf)
+RAILWAY_TARGET := arm-unknown-linux-musleabihf
+else ifeq ($(DEB_HOST_ARCH),i386)
+RAILWAY_TARGET := i686-unknown-linux-musl
+endif
+RAILWAY_RELEASE := railway-v$(RAILWAY_VERSION)-$(RAILWAY_TARGET)
+
+%:
+	dh $@
+
+override_dh_auto_configure:
+
+# The orig tarball is upstream's source; the package ships upstream's
+# prebuilt static binary for this architecture.
+override_dh_auto_build:
+	@[ -n "$(RAILWAY_TARGET)" ] || { echo "Unsupported architecture: $(DEB_HOST_ARCH)"; exit 1; }; \
+	echo "Downloading $(RAILWAY_RELEASE).tar.gz..."; \
+	wget -q "https://github.com/railwayapp/cli/releases/download/v$(RAILWAY_VERSION)/$(RAILWAY_RELEASE).tar.gz"; \
+	mkdir -p "$(RAILWAY_RELEASE)"; \
+	tar -xzf "$(RAILWAY_RELEASE).tar.gz" -C "$(RAILWAY_RELEASE)"; \
+	rm -f "$(RAILWAY_RELEASE).tar.gz"; \
+	[ -f "$(RAILWAY_RELEASE)/railway" ] || { echo "Unexpected tarball layout: $(RAILWAY_RELEASE)/railway not found"; exit 1; }
+
+# The binary alone in /usr/bin: upstream's install-method detection treats
+# that as a system package and never self-updates it.
+override_dh_auto_install:
+	install -D -m 755 "$(RAILWAY_RELEASE)/railway" debian/railwayapp/usr/bin/railway
+
+override_dh_auto_test:
+
+override_dh_auto_clean:
+	rm -rf railway-v* || true
+
+# Prebuilt static upstream binary: keep it as shipped
+override_dh_strip:
+
+override_dh_dwz:
+
+override_dh_shlibdeps:
+
+override_dh_makeshlibs:
